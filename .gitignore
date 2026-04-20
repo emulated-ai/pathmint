@@ -1,0 +1,56 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+build/
+*.js.map
+*.d.ts.map
+*.egg-info/
+.eggs/
+*.egg
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyc
+.venv/
+venv/
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
+uv.lock
+
+# HUD / task artifacts
+.hud/
+.hud_eval.toml
+hud.lock.yaml
+output/
+ast_test/
+evidence*.json
+*.lock
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Environment
+.env
+.env.*
+!.env.example
+.env.local
+
+# Telemetry (local test runs)
+telemetry/
+
+# Temporary files
+tmp/
+*.tmp
+*.log

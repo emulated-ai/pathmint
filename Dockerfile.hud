@@ -1,0 +1,80 @@
+# syntax=docker/dockerfile:1
+
+# =============================================================================
+# Stage 1: System dependencies
+# =============================================================================
+FROM ubuntu:24.04 AS setup
+
+RUN apt-get update -y \
+  && apt-get install -y --no-install-recommends \
+  bash \
+  build-essential \
+  ca-certificates \
+  curl \
+  git \
+  gnupg \
+  libpq5 \
+  openssl \
+  python-is-python3 \
+  python3 \
+  python3-dev \
+  python3-pip \
+  python3-venv \
+  python3-wheel \
+  sqlite3 \
+  sudo \
+  vim \
+  wget \
+  && rm -rf /var/lib/apt/lists/*
+
+RUN update-ca-certificates
+
+ENV HOME=/home/ubuntu
+
+USER ubuntu
+RUN git config --global user.email "agent@example.com" \
+ && git config --global user.name "agent"
+USER root
+
+# Agent workspace — starts empty
+RUN mkdir -p /home/ubuntu/workspace && chown ubuntu:ubuntu /home/ubuntu/workspace
+
+# =============================================================================
+# Stage 2: HUD environment
+# =============================================================================
+FROM setup AS hud_analysis_base
+
+RUN pip install uv --break-system-packages
+
+COPY ./pyproject.toml /mcp_server/pyproject.toml
+COPY ./build_support.py /mcp_server/build_support.py
+WORKDIR /mcp_server
+
+ENV RUST_LOG=warn
+RUN uv venv && . .venv/bin/activate && uv sync --no-install-project --extra dev && uv pip install -e .
+ENV PYTHONPATH=/mcp_server
+ENV PATH=/mcp_server/.venv/bin:$PATH
+
+COPY ./env.py /mcp_server/env.py
+COPY ./task_bootstrap.py /mcp_server/task_bootstrap.py
+COPY ./cli.py /mcp_server/cli.py
+COPY ./grading /mcp_server/grading
+COPY ./tasks /mcp_server/tasks
+
+RUN python /mcp_server/build_support.py
+
+RUN if [ -f /tmp/pathmint_hidden_requirements.txt ]; then uv pip install -r /tmp/pathmint_hidden_requirements.txt; fi
+
+# Security: agent cannot read grading logic, hidden tests, or scenario internals
+RUN chmod 700 /mcp_server/env.py /mcp_server/tasks /mcp_server/grading
+RUN mkdir -p /opt/pathmint_support && chmod 700 /opt/pathmint_support
+
+ENV WORKSPACE_DIR=/home/ubuntu/workspace
+ENV PATHMINT_SUPPORT_ROOT=/opt/pathmint_support
+
+# HUD_API_KEY is injected at runtime via `hud` -e flags, not baked into the image.
+ENV _HUD_DEV_CHILD=1
+
+FROM hud_analysis_base AS runtime
+
+CMD ["hud", "dev", "env:env", "--stdio"]

@@ -1,0 +1,10 @@
+pytest
+pytest-asyncio
+PyYAML
+libcst
+httpx
+requests
+aiohttp
+pydantic
+msgspec
+tomli

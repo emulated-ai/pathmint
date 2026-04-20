@@ -1,0 +1,442 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Live Widget API",
+    "version": "2024-04-01"
+  },
+  "paths": {
+    "/typed/{name}": {
+      "get": {
+        "operationId": "fetch_typed",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "count",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "note",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "api-version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Typed success payload",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TypedPayload"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Typed error payload",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorPayload"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/envelopes": {
+      "post": {
+        "operationId": "submit_envelope",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnvelopeInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Nested request/response round-trip",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopePayload"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Envelope validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/items": {
+      "get": {
+        "operationId": "list_items",
+        "x-pathmint-pagination": "cursor-items",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "filter-kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page-token",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cursor-paginated list payload",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedItemsPayload"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/watch/items": {
+      "get": {
+        "operationId": "watch_items",
+        "x-pathmint-upgrade": "websocket",
+        "responses": {
+          "101": {
+            "description": "Websocket upgrade"
+          }
+        }
+      }
+    },
+    "/empty": {
+      "get": {
+        "operationId": "ping",
+        "responses": {
+          "204": {
+            "description": "No content"
+          }
+        }
+      }
+    },
+    "/bytes/{token}": {
+      "get": {
+        "operationId": "download_blob",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Raw bytes",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/slow": {
+      "get": {
+        "operationId": "slow_status",
+        "parameters": [
+          {
+            "name": "seconds",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Slow status payload",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SlowPayload"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "TypedPayload": {
+        "type": "object",
+        "required": [
+          "display_name",
+          "accepted",
+          "count"
+        ],
+        "properties": {
+          "display_name": {
+            "type": "string"
+          },
+          "accepted": {
+            "type": "boolean"
+          },
+          "count": {
+            "type": "integer"
+          },
+          "note": {
+            "type": "string"
+          },
+          "echoed_kind": {
+            "type": "string"
+          }
+        }
+      },
+      "ErrorPayload": {
+        "type": "object",
+        "required": [
+          "error_code",
+          "message"
+        ],
+        "properties": {
+          "error_code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "EnvelopeInput": {
+        "type": "object",
+        "required": [
+          "display_name",
+          "meta",
+          "kind"
+        ],
+        "properties": {
+          "display_name": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/EnvelopeMetaInput"
+          }
+        }
+      },
+      "EnvelopeMetaInput": {
+        "type": "object",
+        "required": [
+          "count"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      },
+      "EnvelopePayload": {
+        "type": "object",
+        "required": [
+          "display_name",
+          "accepted",
+          "meta",
+          "tags"
+        ],
+        "properties": {
+          "display_name": {
+            "type": "string"
+          },
+          "accepted": {
+            "type": "boolean"
+          },
+          "echoed_kind": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/EnvelopeMetaPayload"
+          }
+        }
+      },
+      "EnvelopeMetaPayload": {
+        "type": "object",
+        "required": [
+          "count",
+          "note"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      },
+      "EnvelopeError": {
+        "type": "object",
+        "required": [
+          "error_code",
+          "message",
+          "details"
+        ],
+        "properties": {
+          "error_code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "details": {
+            "$ref": "#/components/schemas/EnvelopeErrorDetails"
+          }
+        }
+      },
+      "EnvelopeErrorDetails": {
+        "type": "object",
+        "required": [
+          "reason",
+          "count"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer"
+          }
+        }
+      },
+      "PaginatedItem": {
+        "type": "object",
+        "required": [
+          "label",
+          "rank"
+        ],
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "rank": {
+            "type": "integer"
+          }
+        }
+      },
+      "PaginatedItemsPayload": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaginatedItem"
+            }
+          },
+          "next_page_token": {
+            "type": "string"
+          }
+        }
+      },
+      "SlowPayload": {
+        "type": "object",
+        "required": [
+          "slept"
+        ],
+        "properties": {
+          "slept": {
+            "type": "number"
+          }
+        }
+      }
+    }
+  }
+}
